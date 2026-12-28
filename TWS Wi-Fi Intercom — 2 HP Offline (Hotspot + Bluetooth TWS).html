@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TWS Wi-Fi Intercom — 2 HP Offline (Hotspot + Bluetooth TWS)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-main: #080c15;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(16, 185, 129, 0.11), transparent 40%),
+        radial-gradient(circle at 90% 8%, rgba(56, 189, 248, 0.10), transparent 42%),
+        var(--bg-main);
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(12px);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #f8fafc;
+      border: 2px solid #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    input[type="range"].sky-slider::-webkit-slider-thumb {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .mono-num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+
+    .pulse-live {
+      animation: pulseDot 1.4s ease-in-out infinite;
+    }
+
+    .toast-enter {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="pb-12">
+  <div class="max-w-3xl mx-auto px-4 pt-4 sm:pt-6 space-y-4">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center shadow-lg shadow-emerald-950/50 shrink-0">
+          <i data-lucide="wifi" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight truncate">TWS Wi-Fi Intercom</h1>
+          <p class="text-xs text-slate-400 truncate">2 HP Offline via Wi-Fi Hotspot &bull; Audio ke TWS Bluetooth</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="connBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+          <span id="connDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="connText">Belum Terhubung</span>
+        </span>
+        <button id="wakeLockBtn" type="button" title="Jaga layar HP tetap menyala"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Layar Aktif</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Arsitektur Singkat -->
+    <section class="glass-card rounded-2xl p-3.5">
+      <div class="grid grid-cols-3 gap-2 text-center text-[11px] sm:text-xs items-center">
+        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2">
+          <div class="font-semibold text-sky-300">HP 1 + TWS A</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Bluetooth (Mic &amp; Speaker)</div>
+        </div>
+        <div class="flex flex-col items-center justify-center gap-1">
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
+            <i data-lucide="wifi" class="w-3 h-3"></i> Hotspot
+          </span>
+          <div class="w-full h-0.5 bg-gradient-to-r from-sky-500 via-emerald-400 to-violet-500 rounded-full"></div>
+          <span class="text-[10px] text-slate-400">Tanpa Internet</span>
+        </div>
+        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2">
+          <div class="font-semibold text-violet-300">HP 2 + TWS B</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Bluetooth (Mic &amp; Speaker)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Role Selector & Zero-Server Pairing -->
+    <section class="glass-card rounded-2xl p-4 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold text-white">1. Sambungkan 2 HP (Tanpa Server / Internet)</h2>
+        <button id="disconnectBtn" type="button" class="hidden text-xs font-medium text-rose-300 hover:text-rose-200 inline-flex items-center gap-1">
+          <i data-lucide="phone-off" class="w-3.5 h-3.5"></i>
+          Putuskan
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800" role="tablist">
+        <button id="roleHostBtn" type="button" role="tab" aria-selected="true"
+          class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30 transition">
+          HP 1: Pengemudi (Buat)
+        </button>
+        <button id="roleGuestBtn" type="button" role="tab" aria-selected="false"
+          class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 border border-transparent transition">
+          HP 2: Pembonceng (Gabung)
+        </button>
+      </div>
+
+      <!-- HOST PANEL (HP 1) -->
+      <div id="hostPanel" class="space-y-3">
+        <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-sky-300">Langkah A: Buat Kode Undangan (Offer)</span>
+            <div class="flex gap-2">
+              <button id="createOfferBtn" type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+                <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                Buat Kode
+              </button>
+              <button id="copyOfferBtn" type="button" disabled
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 disabled:opacity-40 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                Salin
+              </button>
+            </div>
+          </div>
+          <textarea id="offerOutput" rows="3" readonly placeholder="Kode Offer akan muncul di sini setelah mic aktif..."
+            class="w-full rounded-lg bg-slate-950 border border-slate-800 p-2 text-[11px] font-mono text-sky-200 placeholder-slate-500 focus:outline-none"></textarea>
+          <p class="text-[11px] text-slate-400">Kirim kode ini ke HP 2 (lewat Quick Share/Nearby Share, catatan bersama, atau salin teks).</p>
+        </div>
+
+        <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-emerald-300">Langkah B: Tempel Kode Balasan dari HP 2</span>
+            <button id="acceptAnswerBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+              <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
+              Hubungkan
+            </button>
+          </div>
+          <textarea id="answerInput" rows="3" placeholder="Tempel Kode Answer dari HP 2 di sini..."
+            class="w-full rounded-lg bg-slate-950 border border-slate-800 p-2 text-[11px] font-mono text-emerald-200 placeholder-slate-500 focus:outline-none focus:border-emerald-400"></textarea>
+        </div>
+      </div>
+
+      <!-- GUEST PANEL (HP 2) -->
+      <div id="guestPanel" class="hidden space-y-3">
+        <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-sky-300">Langkah A: Tempel Kode Undangan dari HP 1</span>
+            <button id="createAnswerBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-500 hover:bg-violet-400 text-white transition">
+              <i data-lucide="reply" class="w-3.5 h-3.5"></i>
+              Buat Balasan
+            </button>
+          </div>
+          <textarea id="offerInput" rows="3" placeholder="Tempel Kode Offer dari HP 1 di sini..."
+            class="w-full rounded-lg bg-slate-950 border border-slate-800 p-2 text-[11px] font-mono text-sky-200 placeholder-slate-500 focus:outline-none focus:border-violet-400"></textarea>
+        </div>
+
+        <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-emerald-300">Langkah B: Salin Kode Balasan ke HP 1</span>
+            <button id="copyAnswerBtn" type="button" disabled
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 disabled:opacity-40 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              Salin
+            </button>
+          </div>
+          <textarea id="answerOutput" rows="3" readonly placeholder="Kode Answer untuk HP 1 akan muncul di sini..."
+            class="w-full rounded-lg bg-slate-950 border border-slate-800 p-2 text-[11px] font-mono text-emerald-200 placeholder-slate-500 focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <p id="signalingStatus" class="text-[11px] text-slate-400 bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2">
+        Pastikan HP 1 sudah menyalakan <strong>Hotspot</strong> (data seluler boleh mati), HP 2 terhubung ke hotspot tersebut, dan kedua HP sudah konek ke TWS Bluetooth masing-masing.
+      </p>
+    </section>
+
+    <!-- Kontrol Audio & Mic TWS -->
+    <section class="glass-card rounded-2xl p-4 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold text-white">2. Kontrol Audio &amp; TWS Bluetooth</h2>
+        <div class="flex gap-2">
+          <button id="testTwsBtn" type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/30 transition">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+            Uji TWS Saya
+          </button>
+          <button id="muteBtn" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 transition">
+            <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+            <span>Mic Aktif</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dual Meter -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-300 font-medium">Mic TWS Saya (Terkirim)</span>
+            <span id="localPct" class="mono-num text-sky-300">0%</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-slate-950 overflow-hidden border border-slate-800">
+            <div id="localBar" class="h-full w-0 bg-gradient-to-r from-sky-500 to-cyan-300 transition-[width] duration-75"></div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-300 font-medium">Suara Lawan (Masuk ke TWS)</span>
+            <span id="remotePct" class="mono-num text-emerald-300">0%</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-slate-950 overflow-hidden border border-slate-800">
+            <div id="remoteBar" class="h-full w-0 bg-gradient-to-r from-emerald-500 to-teal-300 transition-[width] duration-75"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sliders & Motor DSP -->
+      <div class="space-y-3 pt-1">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-400">Preset Filter Angin Motor:</span>
+          <div class="flex gap-1.5">
+            <button type="button" data-preset="normal" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">Normal</button>
+            <button type="button" data-preset="city" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Santai</button>
+            <button type="button" data-preset="highway" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">Kencang</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="remoteVolSlider" class="text-slate-300">Volume Suara Lawan</label>
+              <span id="remoteVolVal" class="mono-num text-emerald-300 font-semibold">100%</span>
+            </div>
+            <input id="remoteVolSlider" type="range" min="0" max="200" value="100" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="micGainSlider" class="text-slate-300">Penguatan Mic Saya</label>
+              <span id="micGainVal" class="mono-num text-sky-300 font-semibold">120%</span>
+            </div>
+            <input id="micGainSlider" class="sky-slider" type="range" min="20" max="250" step="5" value="120" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="hpfSlider" class="text-slate-300">Potong Deru Angin (HPF)</label>
+              <span id="hpfVal" class="mono-num text-emerald-300 font-medium">180 Hz</span>
+            </div>
+            <input id="hpfSlider" type="range" min="80" max="500" step="10" value="180" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="gateSlider" class="text-slate-300">Noise Gate (Bisu Otomatis)</label>
+              <span id="gateVal" class="mono-num text-emerald-300 font-medium">-46 dB</span>
+            </div>
+            <input id="gateSlider" type="range" min="-60" max="-15" step="1" value="-46" />
+          </div>
+        </div>
+
+        <label class="flex items-center justify-between gap-3 rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2 cursor-pointer">
+          <span class="text-xs text-slate-300">Mode Latensi Rendah (matikan peredam browser agar minim delay)</span>
+          <input id="lowLatencyToggle" type="checkbox" class="accent-emerald-400 w-4 h-4 rounded" />
+        </label>
+      </div>
+
+      <!-- Hidden remote audio element -->
+      <audio id="remoteAudio" autoplay playsinline></audio>
+    </section>
+
+    <!-- Catatan Penting Browser HP -->
+    <section class="glass-card rounded-2xl overflow-hidden">
+      <button id="helpToggleBtn" type="button" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-800/40 transition">
+        <span class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-200">
+          <i data-lucide="help-circle" class="w-4 h-4 text-amber-400"></i>
+          Tips Penting Agar Mic &amp; Offline Wi-Fi Lancar
+        </span>
+        <i id="helpChevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform"></i>
+      </button>
+      <div id="helpContent" class="hidden px-4 pb-4 pt-1 border-t border-slate-800/80 text-xs text-slate-300 space-y-2 leading-relaxed">
+        <p><strong>1. Hemat Baterai Maksimal:</strong> Pada HP 1, nyalakan <em>Hotspot Portabel</em> lalu matikan <em>Data Seluler</em>. HP 2 cukup nyalakan Wi-Fi saja (bahkan boleh Mode Pesawat + Wi-Fi + Bluetooth). Kedua HP tetap bisa bicara tanpa kuota!</p>
+        <p><strong>2. Izin Mikrofon di Chrome HP:</strong> Browser modern hanya mengizinkan akses mikrofon pada halaman <code>https://</code> atau <code>localhost</code>. Jika file dibuka langsung via <code>file://</code> dan mic ditolak, buka halaman ini lewat server HTTPS/PWA lokal atau aktifkan flag <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code>.</p>
+        <p><strong>3. Urutan Koneksi Terbaik:</strong> Pastikan TWS sudah tersambung Bluetooth lebih dulu sebelum menekan <em>Buat Kode</em> atau <em>Buat Balasan</em> agar mic langsung mengarah ke TWS, bukan mic bawah HP.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none px-4 w-full max-w-md"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const state = {
+        role: 'host', // 'host' | 'guest'
+        muted: false,
+        remoteVol: 1.0,
+        micGain: 1.2,
+        hpfFreq: 180,
+        gateDb: -46,
+        lowLatency: false,
+        connected: false,
+        wakeLock: null
+      };
+
+      // Audio / WebRTC refs
+      let pc = null;
+      let audioCtx = null;
+      let rawStream = null;
+      let processedDest = null;
+      let hpfNode = null;
+      let micGainNode = null;
+      let gateGainNode = null;
+      let localAnalyser = null;
+      let remoteAnalyser = null;
+      let remoteGainNode = null;
+      let rafId = null;
+      const buf = new Float32Array(256);
+
+      // DOM helpers
+      const el = (id) => document.getElementById(id);
+      const connBadge = el('connBadge');
+      const connDot = el('connDot');
+      const connText = el('connText');
+      const wakeLockBtn = el('wakeLockBtn');
+      const disconnectBtn = el('disconnectBtn');
+
+      const roleHostBtn = el('roleHostBtn');
+      const roleGuestBtn = el('roleGuestBtn');
+      const hostPanel = el('hostPanel');
+      const guestPanel = el('guestPanel');
+
+      const createOfferBtn = el('createOfferBtn');
+      const copyOfferBtn = el('copyOfferBtn');
+      const offerOutput = el('offerOutput');
+      const answerInput = el('answerInput');
+      const acceptAnswerBtn = el('acceptAnswerBtn');
+
+      const offerInput = el('offerInput');
+      const createAnswerBtn = el('createAnswerBtn');
+      const answerOutput = el('answerOutput');
+      const copyAnswerBtn = el('copyAnswerBtn');
+
+      const signalingStatus = el('signalingStatus');
+      const remoteAudio = el('remoteAudio');
+      const muteBtn = el('muteBtn');
+      const testTwsBtn = el('testTwsBtn');
+
+      const localBar = el('localBar');
+      const remoteBar = el('remoteBar');
+      const localPct = el('localPct');
+      const remotePct = el('remotePct');
+
+      const remoteVolSlider = el('remoteVolSlider');
+      const micGainSlider = el('micGainSlider');
+      const hpfSlider = el('hpfSlider');
+      const gateSlider = el('gateSlider');
+      const remoteVolVal = el('remoteVolVal');
+      const micGainVal = el('micGainVal');
+      const hpfVal = el('hpfVal');
+      const gateVal = el('gateVal');
+      const lowLatencyToggle = el('lowLatencyToggle');
+
+      const helpToggleBtn = el('helpToggleBtn');
+      const helpContent = el('helpContent');
+      const helpChevron = el('helpChevron');
+      const toastContainer = el('toastContainer');
+
+      function showToast(msg, type = 'info') {
+        const div = document.createElement('div');
+        const map = {
+          info: 'bg-slate-900/95 border-slate-700 text-slate-100',
+          ok: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+          warn: 'bg-amber-950/95 border-amber-500/40 text-amber-200',
+          err: 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+        };
+        div.className = `toast-enter pointer-events-auto px-3.5 py-2 rounded-xl border text-xs font-medium shadow-xl ${map[type] || map.info}`;
+        div.textContent = msg;
+        toastContainer.appendChild(div);
+        setTimeout(() => {
+          div.style.opacity = '0';
+          div.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => div.remove(), 260);
+        }, 3200);
+      }
+
+      async function copyText(text) {
+        if (!text) return false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (_) {}
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      }
+
+      function encodeSignal(desc) {
+        return btoa(unescape(encodeURIComponent(JSON.stringify(desc))));
+      }
+
+      function decodeSignal(str) {
+        const cleaned = str.trim().replace(/\s+/g, '');
+        return JSON.parse(decodeURIComponent(escape(atob(cleaned))));
+      }
+
+      function setConnectionUI(status) {
+        if (status === 'connected') {
+          state.connected = true;
+          connBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/30';
+          connDot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-live';
+          connText.textContent = 'Terhubung (Offline)';
+          disconnectBtn.classList.remove('hidden');
+        } else if (status === 'connecting') {
+          state.connected = false;
+          connBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-400/30';
+          connDot.className = 'w-2 h-2 rounded-full bg-amber-400 pulse-live';
+          connText.textContent = 'Menghubungkan...';
+          disconnectBtn.classList.remove('hidden');
+        } else {
+          state.connected = false;
+          connBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700';
+          connDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+          connText.textContent = 'Belum Terhubung';
+          disconnectBtn.classList.add('hidden');
+        }
+      }
+
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC({ latencyHint: 'interactive' });
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function rms(analyser) {
+        if (!analyser) return 0;
+        analyser.getFloatTimeDomainData(buf);
+        let s = 0;
+        for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+        return Math.sqrt(s / buf.length);
+      }
+
+      function linToDb(v) {
+        return v <= 0.0001 ? -80 : 20 * Math.log10(v);
+      }
+
+      async function prepareLocalAudio() {
+        const ctx = ensureAudioCtx();
+        if (rawStream) {
+          rawStream.getTracks().forEach(t => t.stop());
+        }
+
+        const constraints = {
+          audio: {
+            echoCancellation: !state.lowLatency,
+            noiseSuppression: !state.lowLatency,
+            autoGainControl: false
+          }
+        };
+
+        rawStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const src = ctx.createMediaStreamSource(rawStream);
+
+        hpfNode = ctx.createBiquadFilter();
+        hpfNode.type = 'highpass';
+        hpfNode.frequency.value = state.hpfFreq;
+        hpfNode.Q.value = 0.707;
+
+        micGainNode = ctx.createGain();
+        micGainNode.gain.value = state.micGain;
+
+        gateGainNode = ctx.createGain();
+        gateGainNode.gain.value = state.muted ? 0 : 1;
+
+        localAnalyser = ctx.createAnalyser();
+        localAnalyser.fftSize = 256;
+
+        processedDest = ctx.createMediaStreamDestination();
+
+        src.connect(hpfNode);
+        hpfNode.connect(micGainNode);
+        micGainNode.connect(localAnalyser);
+        micGainNode.connect(gateGainNode);
+        gateGainNode.connect(processedDest);
+
+        startMeters();
+        return processedDest.stream;
+      }
+
+      function attachRemoteAudio(stream) {
+        remoteAudio.srcObject = stream;
+        remoteAudio.volume = 1.0;
+
+        try {
+          const ctx = ensureAudioCtx();
+          const rSrc = ctx.createMediaStreamSource(stream);
+          remoteGainNode = ctx.createGain();
+          remoteGainNode.gain.value = state.remoteVol;
+          remoteAnalyser = ctx.createAnalyser();
+          remoteAnalyser.fftSize = 256;
+          rSrc.connect(remoteGainNode);
+          remoteGainNode.connect(remoteAnalyser);
+          remoteGainNode.connect(ctx.destination);
+          remoteAudio.muted = true; // Avoid double playback
+        } catch (_) {
+          remoteAudio.muted = false;
+        }
+        startMeters();
+      }
+
+      function createPeerConnection() {
+        if (pc) {
+          try { pc.close(); } catch (_) {}
+        }
+        // Offline LAN mode: empty iceServers so zero internet/STUN is needed!
+        pc = new RTCPeerConnection({ iceServers: [] });
+
+        pc.onconnectionstatechange = () => {
+          const st = pc.connectionState;
+          if (st === 'connected') {
+            setConnectionUI('connected');
+            signalingStatus.textContent = 'Tersambung langsung via Wi-Fi Hotspot lokal (tanpa internet). Kedua mic TWS aktif!';
+            showToast('Interkom 2 HP tersambung offline!', 'ok');
+          } else if (st === 'connecting') {
+            setConnectionUI('connecting');
+          } else if (st === 'failed' || st === 'disconnected' || st === 'closed') {
+            setConnectionUI('idle');
+            signalingStatus.textContent = 'Koneksi terputus. Pastikan kedua HP masih di Wi-Fi Hotspot yang sama.';
+          }
+        };
+
+        pc.ontrack = (evt) => {
+          if (evt.streams && evt.streams[0]) {
+            attachRemoteAudio(evt.streams[0]);
+          }
+        };
+
+        return pc;
+      }
+
+      function waitForIceGathering(peer, timeoutMs = 2000) {
+        return new Promise((resolve) => {
+          if (peer.iceGatheringState === 'complete') {
+            resolve();
+            return;
+          }
+          const timer = setTimeout(resolve, timeoutMs);
+          peer.addEventListener('icegatheringstatechange', () => {
+            if (peer.iceGatheringState === 'complete') {
+              clearTimeout(timer);
+              resolve();
+            }
+          });
+        });
+      }
+
+      async function handleCreateOffer() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Browser memblokir akses mikrofon (butuh HTTPS/localhost).', 'err');
+          return;
+        }
+        try {
+          signalingStatus.textContent = 'Mengaktifkan mic TWS & menyiapkan kode undangan...';
+          const outStream = await prepareLocalAudio();
+          const peer = createPeerConnection();
+          outStream.getTracks().forEach(t => peer.addTrack(t, outStream));
+
+          const offer = await peer.createOffer({ offerToReceiveAudio: true });
+          await peer.setLocalDescription(offer);
+          await waitForIceGathering(peer, 1800);
+
+          offerOutput.value = encodeSignal(peer.localDescription);
+          copyOfferBtn.disabled = false;
+          setConnectionUI('connecting');
+          signalingStatus.textContent = 'Kode Offer siap! Salin & kirim ke HP 2, lalu tempel Kode Answer balasan dari HP 2 di Langkah B.';
+          showToast('Kode Offer berhasil dibuat!', 'ok');
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal mengakses mic TWS. Cek izin mikrofon browser.', 'err');
+          signalingStatus.textContent = 'Gagal mengaktifkan mikrofon. Pastikan izin mic aktif dan halaman memakai HTTPS/localhost.';
+        }
+      }
+
+      async function handleAcceptAnswer() {
+        const raw = answerInput.value.trim();
+        if (!raw || !pc) {
+          showToast('Buat Kode Offer dulu dan tempel Kode Answer dari HP 2.', 'warn');
+          return;
+        }
+        try {
+          const ansDesc = decodeSignal(raw);
+          await pc.setRemoteDescription(new RTCSessionDescription(ansDesc));
+          signalingStatus.textContent = 'Menghubungkan jalur Wi-Fi Hotspot lokal ke HP 2...';
+        } catch (err) {
+          console.error(err);
+          showToast('Kode Answer tidak valid. Pastikan tersalin utuh.', 'err');
+        }
+      }
+
+      async function handleCreateAnswer() {
+        const raw = offerInput.value.trim();
+        if (!raw) {
+          showToast('Tempel dulu Kode Offer dari HP 1.', 'warn');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Browser memblokir akses mikrofon (butuh HTTPS/localhost).', 'err');
+          return;
+        }
+        try {
+          signalingStatus.textContent = 'Mengaktifkan mic TWS & memproses Kode Offer dari HP 1...';
+          const outStream = await prepareLocalAudio();
+          const peer = createPeerConnection();
+          outStream.getTracks().forEach(t => peer.addTrack(t, outStream));
+
+          const offerDesc = decodeSignal(raw);
+          await peer.setRemoteDescription(new RTCSessionDescription(offerDesc));
+
+          const answer = await peer.createAnswer();
+          await peer.setLocalDescription(answer);
+          await waitForIceGathering(peer, 1800);
+
+          answerOutput.value = encodeSignal(peer.localDescription);
+          copyAnswerBtn.disabled = false;
+          setConnectionUI('connecting');
+          signalingStatus.textContent = 'Kode Answer siap! Salin & kirim kembali ke HP 1 untuk mulai bicara dua arah.';
+          showToast('Kode Answer siap dikirim ke HP 1!', 'ok');
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal memproses Kode Offer atau izin mic ditolak.', 'err');
+          signalingStatus.textContent = 'Pastikan Kode Offer tersalin utuh dan izin mikrofon aktif.';
+        }
+      }
+
+      function disconnectAll() {
+        if (pc) {
+          try { pc.close(); } catch (_) {}
+          pc = null;
+        }
+        if (rawStream) {
+          rawStream.getTracks().forEach(t => t.stop());
+          rawStream = null;
+        }
+        localAnalyser = null;
+        remoteAnalyser = null;
+        remoteAudio.srcObject = null;
+        localBar.style.width = '0%';
+        remoteBar.style.width = '0%';
+        localPct.textContent = '0%';
+        remotePct.textContent = '0%';
+        setConnectionUI('idle');
+        signalingStatus.textContent = 'Sesi diputus. Anda bisa membuat kode baru kapan saja.';
+        showToast('Koneksi interkom diputus.', 'info');
+      }
+
+      function playTestTone() {
+        const ctx = ensureAudioCtx();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.14);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.22, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.38);
+        showToast('Nada uji dikirim ke TWS Bluetooth HP ini.', 'info');
+      }
+
+      function startMeters() {
+        if (rafId) return;
+        const loop = () => {
+          if (localAnalyser) {
+            const vL = rms(localAnalyser);
+            const dbL = linToDb(vL);
+            const open = !state.muted && dbL >= state.gateDb;
+            if (gateGainNode && audioCtx) {
+              gateGainNode.gain.setTargetAtTime(open ? 1 : 0, audioCtx.currentTime, 0.025);
+            }
+            const pct = Math.min(100, Math.round(vL * 420));
+            localBar.style.width = `${pct}%`;
+            localPct.textContent = `${pct}%`;
+          }
+          if (remoteAnalyser) {
+            const vR = rms(remoteAnalyser);
+            const pctR = Math.min(100, Math.round(vR * 420));
+            remoteBar.style.width = `${pctR}%`;
+            remotePct.textContent = `${pctR}%`;
+          }
+          if (localAnalyser || remoteAnalyser) {
+            rafId = requestAnimationFrame(loop);
+          } else {
+            rafId = null;
+          }
+        };
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function updateRoleUI(role) {
+        state.role = role;
+        const isHost = role === 'host';
+        roleHostBtn.className = isHost
+          ? 'px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30 transition'
+          : 'px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 border border-transparent transition';
+        roleGuestBtn.className = !isHost
+          ? 'px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-violet-500/20 text-violet-300 border border-violet-400/30 transition'
+          : 'px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 border border-transparent transition';
+        hostPanel.classList.toggle('hidden', !isHost);
+        guestPanel.classList.toggle('hidden', isHost);
+      }
+
+      function updateMuteUI() {
+        if (state.muted) {
+          muteBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 transition';
+          muteBtn.innerHTML = '<i data-lucide="mic-off" class="w-3.5 h-3.5"></i><span>Mic Bisu</span>';
+        } else {
+          muteBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 transition';
+          muteBtn.innerHTML = '<i data-lucide="mic" class="w-3.5 h-3.5"></i><span>Mic Aktif</span>';
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      const presets = {
+        normal:  { hpf: 90,  gate: -56, gain: 100 },
+        city:    { hpf: 180, gate: -46, gain: 120 },
+        highway: { hpf: 300, gate: -36, gain: 155 }
+      };
+
+      function applyPreset(name) {
+        const p = presets[name];
+        if (!p) return;
+        state.hpfFreq = p.hpf;
+        state.gateDb = p.gate;
+        state.micGain = p.gain / 100;
+        hpfSlider.value = p.hpf;
+        gateSlider.value = p.gate;
+        micGainSlider.value = p.gain;
+        hpfVal.textContent = `${p.hpf} Hz`;
+        gateVal.textContent = `${p.gate} dB`;
+        micGainVal.textContent = `${p.gain}%`;
+        if (hpfNode) hpfNode.frequency.value = p.hpf;
+        if (micGainNode) micGainNode.gain.value = state.micGain;
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          const active = b.dataset.preset === name;
+          b.className = active
+            ? 'preset-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+            : 'preset-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700';
+        });
+      }
+
+      // Events
+      roleHostBtn.addEventListener('click', () => updateRoleUI('host'));
+      roleGuestBtn.addEventListener('click', () => updateRoleUI('guest'));
+
+      createOfferBtn.addEventListener('click', handleCreateOffer);
+      acceptAnswerBtn.addEventListener('click', handleAcceptAnswer);
+      createAnswerBtn.addEventListener('click', handleCreateAnswer);
+      disconnectBtn.addEventListener('click', disconnectAll);
+
+      copyOfferBtn.addEventListener('click', async () => {
+        const ok = await copyText(offerOutput.value);
+        showToast(ok ? 'Kode Offer disalin!' : 'Gagal menyalin kode.', ok ? 'ok' : 'err');
+      });
+
+      copyAnswerBtn.addEventListener('click', async () => {
+        const ok = await copyText(answerOutput.value);
+        showToast(ok ? 'Kode Answer disalin!' : 'Gagal menyalin kode.', ok ? 'ok' : 'err');
+      });
+
+      muteBtn.addEventListener('click', () => {
+        state.muted = !state.muted;
+        updateMuteUI();
+      });
+
+      testTwsBtn.addEventListener('click', playTestTone);
+
+      remoteVolSlider.addEventListener('input', () => {
+        const v = Number(remoteVolSlider.value);
+        state.remoteVol = v / 100;
+        remoteVolVal.textContent = `${v}%`;
+        if (remoteGainNode) remoteGainNode.gain.value = state.remoteVol;
+      });
+
+      micGainSlider.addEventListener('input', () => {
+        const v = Number(micGainSlider.value);
+        state.micGain = v / 100;
+        micGainVal.textContent = `${v}%`;
+        if (micGainNode) micGainNode.gain.value = state.micGain;
+      });
+
+      hpfSlider.addEventListener('input', () => {
+        state.hpfFreq = Number(hpfSlider.value);
+        hpfVal.textContent = `${state.hpfFreq} Hz`;
+        if (hpfNode) hpfNode.frequency.value = state.hpfFreq;
+      });
+
+      gateSlider.addEventListener('input', () => {
+        state.gateDb = Number(gateSlider.value);
+        gateVal.textContent = `${state.gateDb} dB`;
+      });
+
+      lowLatencyToggle.addEventListener('change', () => {
+        state.lowLatency = lowLatencyToggle.checked;
+        showToast(state.lowLatency ? 'Mode latensi rendah aktif untuk koneksi berikutnya.' : 'Peredam gema/bising browser diaktifkan.', 'info');
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+
+      helpToggleBtn.addEventListener('click', () => {
+        const hidden = helpContent.classList.toggle('hidden');
+        helpChevron.style.transform = hidden ? 'rotate(0deg)' : 'rotate(180deg)';
+      });
+
+      wakeLockBtn.addEventListener('click', async () => {
+        if (!('wakeLock' in navigator)) {
+          showToast('Layar tetap nyala tidak didukung di browser ini.', 'warn');
+          return;
+        }
+        try {
+          if (state.wakeLock) {
+            await state.wakeLock.release();
+            state.wakeLock = null;
+            wakeLockBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
+            showToast('Kunci layar dimatikan.', 'info');
+          } else {
+            state.wakeLock = await navigator.wakeLock.request('screen');
+            wakeLockBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-400/30 transition';
+            state.wakeLock.addEventListener('release', () => { state.wakeLock = null; });
+            showToast('Layar HP tetap menyala selama berkendara.', 'ok');
+          }
+        } catch (_) {
+          showToast('Tidak dapat mengaktifkan kunci layar.', 'warn');
+        }
+      });
+
+      window.addEventListener('load', () => {
+        if (window.lucide) lucide.createIcons();
+        updateRoleUI('host');
+        updateMuteUI();
+      });
+    })();
+  </script>
+</body>
+</html>
